@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CampusEvents — Event Details &amp; Registration</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Shared Top Navigation Bar -->
+  <header id="main-header" class="site-header">
+    <div class="container header-inner">
+      <a href="index.html" class="brand">
+        <span class="brand-mark" aria-hidden="true">CE</span>
+        <span class="brand-text">
+          <span class="brand-title">CampusEvents</span>
+          <span class="brand-subtitle">College Event Portal</span>
+        </span>
+      </a>
+
+      <div class="header-right">
+        <nav class="main-nav" aria-label="Primary Navigation">
+          <a href="index.html" class="nav-link active">Explore Events</a>
+          <a href="my-registrations.html" class="nav-link">My Registrations</a>
+          <a href="organizer.html" class="nav-link">Organizer Portal</a>
+        </nav>
+      </div>
+    </div>
+
+    <!-- Global Toast Notification Stack -->
+    <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+  </header>
+
+  <main class="site-main">
+    <div class="container">
+      <!-- Breadcrumb Navigation -->
+      <nav class="breadcrumb-nav" aria-label="Breadcrumb">
+        <a href="index.html" class="breadcrumb-link">&larr; Back to All Events</a>
+      </nav>
+
+      <!-- Two-Column Clean Layout -->
+      <div class="details-layout">
+        <!-- Left Column: Event Info -->
+        <article class="card event-info-card">
+          <div class="details-badges">
+            <span id="detail-event-category" class="badge badge-category" data-field="category">Tech</span>
+            <span id="detail-event-status" class="badge badge-open" data-field="status_badge">Open</span>
+          </div>
+
+          <h1 id="detail-event-title" class="details-title" data-field="title">
+            Campus AI &amp; Cloud Hackathon
+          </h1>
+
+          <dl class="details-facts">
+            <div class="details-fact">
+              <dt>Date</dt>
+              <dd id="detail-event-date" data-field="event_date">May 18, 2026</dd>
+            </div>
+            <div class="details-fact">
+              <dt>Time</dt>
+              <dd id="detail-event-time" data-field="event_time">09:30 AM &ndash; 06:00 PM</dd>
+            </div>
+            <div class="details-fact">
+              <dt>Venue</dt>
+              <dd id="detail-event-venue" data-field="venue">Innovation Center, Hall B</dd>
+            </div>
+            <div class="details-fact">
+              <dt>Organizer</dt>
+              <dd id="detail-event-organizer" data-field="organizer_name">ACM Student Chapter &amp; CS Dept.</dd>
+            </div>
+          </dl>
+
+          <div class="event-capacity">
+            <div class="capacity-header">
+              <span class="capacity-label">Seat Availability</span>
+              <span id="detail-event-seats" class="capacity-count" data-field="seats_summary">42 / 100 seats remaining</span>
+            </div>
+            <div class="progress-track" role="progressbar" aria-valuenow="58" aria-valuemin="0" aria-valuemax="100">
+              <div id="detail-event-progress" class="progress-fill progress-fill-open" data-field="seats_progress" style="width: 58%;"></div>
+            </div>
+          </div>
+
+          <div>
+            <h2 class="details-section-title">About This Event</h2>
+            <div id="detail-event-description" class="details-description" data-field="description">
+              <p>
+                Join fellow student builders, designers, and engineers for a full-day campus hackathon dedicated to practical AI assistants, serverless cloud workflows, and rapid product prototyping. Teams of up to 4 students will conceptualize, build, and pitch working solutions to faculty and industry mentors.
+              </p>
+              <p>
+                Registration includes access to cloud credits, workshop mini-sessions at 11:00 AM, lunch, and afternoon refreshments. Please bring your student ID card and laptop for check-in starting at 09:00 AM outside Innovation Center, Hall B.
+              </p>
+            </div>
+          </div>
+        </article>
+
+        <!-- Right Column: Student Registration Card -->
+        <aside class="card registration-card-panel" aria-labelledby="heading-register-card">
+          <div class="registration-panel-header">
+            <h2 id="heading-register-card" class="registration-panel-title">Register for Event</h2>
+            <p class="registration-panel-subtitle">
+              Enter your college details below to reserve your seat.
+            </p>
+          </div>
+
+          <form id="form-student-registration" class="stack-form">
+            <input type="hidden" name="event_id" id="reg-event-id" value="evt-001">
+
+            <!-- Inline Alert Box (Hidden by default; toggle .hidden + .alert-error / .alert-success) -->
+            <div id="reg-form-alert" class="alert alert-error hidden" role="alert">
+              Event is full or you have already registered for this event.
+            </div>
+
+            <div class="form-group">
+              <label for="reg-student-name" class="form-label">Full Name</label>
+              <input
+                type="text"
+                id="reg-student-name"
+                name="student_name"
+                class="form-control"
+                placeholder="e.g. Aarav Sharma"
+                autocomplete="name"
+                required
+              >
+            </div>
+
+            <div class="form-group">
+              <label for="reg-student-id" class="form-label">Student ID</label>
+              <input
+                type="text"
+                id="reg-student-id"
+                name="student_id"
+                class="form-control"
+                placeholder="e.g. STU-2026-0418"
+                required
+              >
+            </div>
+
+            <div class="form-group">
+              <label for="reg-student-email" class="form-label">College Email</label>
+              <input
+                type="email"
+                id="reg-student-email"
+                name="student_email"
+                class="form-control"
+                placeholder="aarav.sharma@college.edu"
+                autocomplete="email"
+                required
+              >
+            </div>
+
+            <button type="submit" id="btn-submit-registration" class="btn btn-primary btn-block">
+              Confirm Registration
+            </button>
+          </form>
+        </aside>
+      </div>
+    </div>
+  </main>
+
+  <!-- Backend & App Script Hooks (Uncomment when wiring Supabase & JS layer) -->
+  <!-- <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script> -->
+  <!-- <script type="module" src="./js/supabaseClient.js"></script> -->
+  <!-- <script type="module" src="./js/dataLayer.js"></script> -->
+  <!-- <script type="module" src="./js/app.js"></script> -->
+</body>
+</html>

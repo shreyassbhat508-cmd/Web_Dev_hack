@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CampusEvents — Organizer Portal</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Shared Top Navigation Bar -->
+  <header id="main-header" class="site-header">
+    <div class="container header-inner">
+      <a href="index.html" class="brand">
+        <span class="brand-mark" aria-hidden="true">CE</span>
+        <span class="brand-text">
+          <span class="brand-title">CampusEvents</span>
+          <span class="brand-subtitle">College Event Portal</span>
+        </span>
+      </a>
+
+      <div class="header-right">
+        <nav class="main-nav" aria-label="Primary Navigation">
+          <a href="index.html" class="nav-link">Explore Events</a>
+          <a href="my-registrations.html" class="nav-link">My Registrations</a>
+          <a href="organizer.html" class="nav-link active">Organizer Portal</a>
+        </nav>
+
+        <!-- Organizer Session Indicator (Toggle .hidden via JS auth state) -->
+        <div id="organizer-session-bar" class="session-bar hidden">
+          <span class="session-indicator" aria-hidden="true"></span>
+          <span id="organizer-email-display" class="session-email">organizer@college.edu</span>
+          <button type="button" id="btn-organizer-logout" class="btn btn-ghost btn-sm">
+            Sign Out
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Global Toast Notification Stack -->
+    <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+  </header>
+
+  <main class="site-main">
+    <div class="container organizer-stack">
+      <!-- Page Header -->
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Organizer Portal</h1>
+          <p class="page-subtitle">
+            Authenticate as a campus organizer to create events, manage capacities, and inspect attendee rosters.
+          </p>
+        </div>
+      </div>
+
+      <!-- Section A: Organizer Sign-In Card -->
+      <section id="organizer-login-section" class="auth-section" aria-labelledby="heading-organizer-login">
+        <div class="card auth-card">
+          <div class="auth-header">
+            <span class="badge badge-category">Organizer Sign-In</span>
+            <h2 id="heading-organizer-login" class="auth-title">Sign In to Manage Events</h2>
+            <p class="auth-subtitle">
+              Use your authorized college organizer credentials to unlock dashboard actions.
+            </p>
+          </div>
+
+          <form id="form-organizer-login" class="stack-form">
+            <div id="login-error-alert" class="alert alert-error hidden" role="alert">
+              Invalid organizer email or password. Please try again.
+            </div>
+
+            <div class="form-group">
+              <label for="login-email" class="form-label">College Email</label>
+              <input
+                type="email"
+                id="login-email"
+                name="email"
+                class="form-control"
+                placeholder="organizer@college.edu"
+                autocomplete="email"
+                required
+              >
+            </div>
+
+            <div class="form-group">
+              <label for="login-password" class="form-label">Password</label>
+              <input
+                type="password"
+                id="login-password"
+                name="password"
+                class="form-control"
+                placeholder="Enter your password"
+                autocomplete="current-password"
+                required
+              >
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block">
+              Sign In
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- Section B: Organizer Dashboard (Visible for UI preview; JS can toggle .hidden for auth gating) -->
+      <section id="organizer-dashboard-section" class="dashboard-section" aria-labelledby="heading-organizer-dashboard">
+        <h2 id="heading-organizer-dashboard" class="sr-only">Organizer Dashboard</h2>
+
+        <!-- 3 Summary Metric Cards -->
+        <div class="metrics-grid">
+          <div class="card metric-card">
+            <span class="metric-label">Total Events</span>
+            <strong id="stat-total-events" class="metric-value">3</strong>
+            <span class="metric-hint">Published &amp; managed events</span>
+          </div>
+
+          <div class="card metric-card">
+            <span class="metric-label">Total Registrations</span>
+            <strong id="stat-total-registrations" class="metric-value">292</strong>
+            <span class="metric-hint">Confirmed student bookings</span>
+          </div>
+
+          <div class="card metric-card">
+            <span class="metric-label">Remaining Seats</span>
+            <strong id="stat-remaining-capacity" class="metric-value">48</strong>
+            <span class="metric-hint">Open seats across active events</span>
+          </div>
+        </div>
+
+        <!-- Create / Edit Event Form Card -->
+        <div class="panel-card">
+          <div class="panel-header">
+            <div>
+              <h2 id="editor-heading" class="panel-title">Create / Edit Event</h2>
+              <p class="panel-subtitle">
+                Fill out the fields below to publish a new campus event or update an existing one.
+              </p>
+            </div>
+          </div>
+
+          <div class="panel-body">
+            <form id="form-event-editor" class="stack-form">
+              <input type="hidden" name="id" id="editor-event-id">
+
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label for="editor-title" class="form-label">Event Title</label>
+                  <input
+                    type="text"
+                    id="editor-title"
+                    name="title"
+                    class="form-control"
+                    placeholder="e.g. Campus AI &amp; Cloud Hackathon"
+                    required
+                  >
+                </div>
+
+                <div class="form-group">
+                  <label for="editor-venue" class="form-label">Venue</label>
+                  <input
+                    type="text"
+                    id="editor-venue"
+                    name="venue"
+                    class="form-control"
+                    placeholder="e.g. Innovation Center, Hall B"
+                    required
+                  >
+                </div>
+              </div>
+
+              <div class="form-grid-3">
+                <div class="form-group">
+                  <label for="editor-category" class="form-label">Category</label>
+                  <select id="editor-category" name="category" class="form-control" required>
+                    <option value="Tech">Tech</option>
+                    <option value="Cultural">Cultural</option>
+                    <option value="Sports">Sports</option>
+                    <option value="Workshop">Workshop</option>
+                    <option value="Seminar">Seminar</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label for="editor-date" class="form-label">Event Date</label>
+                  <input type="date" id="editor-date" name="event_date" class="form-control" required>
+                </div>
+
+                <div class="form-group">
+                  <label for="editor-time" class="form-label">Event Time</label>
+                  <input type="time" id="editor-time" name="event_time" class="form-control" required>
+                </div>
+              </div>
+
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label for="editor-total-seats" class="form-label">Total Seats</label>
+                  <input
+                    type="number"
+                    id="editor-total-seats"
+                    name="total_seats"
+                    class="form-control"
+                    min="1"
+                    placeholder="100"
+                    required
+                  >
+                </div>
+
+                <div class="form-group">
+                  <label for="editor-status" class="form-label">Status</label>
+                  <select id="editor-status" name="status" class="form-control">
+                    <option value="active">active</option>
+                    <option value="cancelled">cancelled</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="editor-description" class="form-label">Description</label>
+                <textarea
+                  id="editor-description"
+                  name="description"
+                  class="form-control"
+                  rows="4"
+                  placeholder="Provide the event agenda, guest speakers, and student guidelines..."
+                  required
+                ></textarea>
+              </div>
+
+              <div class="form-actions">
+                <button type="reset" class="btn btn-secondary">
+                  Reset Form
+                </button>
+                <button type="submit" id="btn-save-event" class="btn btn-primary">
+                  Save Event
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- Manage Events Table -->
+        <div class="panel-card">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Manage Events</h2>
+              <p class="panel-subtitle">
+                Monitor real-time registration capacity and manage event statuses.
+              </p>
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table id="table-organizer-events" class="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">Event</th>
+                  <th scope="col">Date &amp; Venue</th>
+                  <th scope="col">Capacity</th>
+                  <th scope="col">Status</th>
+                  <th scope="col" class="col-actions">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <!-- Sample Event 1: Active -->
+                <tr data-event-id="evt-001">
+                  <td>
+                    <div class="table-primary" data-field="title">Campus AI &amp; Cloud Hackathon</div>
+                    <span class="badge badge-category badge-sm" data-field="category">Tech</span>
+                  </td>
+                  <td>
+                    <div class="table-primary" data-field="datetime">May 18, 2026 &bull; 09:30 AM</div>
+                    <div class="table-secondary" data-field="venue">Innovation Center, Hall B</div>
+                  </td>
+                  <td>
+                    <div class="table-capacity">
+                      <div class="table-capacity-top">
+                        <span class="capacity-ratio" data-field="capacity_ratio">58 / 100</span>
+                        <span class="badge badge-open badge-sm" data-field="remaining_seats">42 seats left</span>
+                      </div>
+                      <div class="progress-track progress-track-sm">
+                        <div class="progress-fill progress-fill-open" data-field="capacity_progress" style="width: 58%;"></div>
+                      </div>
+                    </div>
+                  </td>
+                  <td>
+                    <span class="badge badge-active" data-field="status">Active</span>
+                  </td>
+                  <td class="col-actions">
+                    <div class="table-actions">
+                      <button type="button" class="btn btn-secondary btn-xs" data-action="view-attendees" data-event-id="evt-001">
+                        View Attendees
+                      </button>
+                      <button type="button" class="btn btn-secondary btn-xs" data-action="edit-event" data-event-id="evt-001">
+                        Edit
+                      </button>
+                      <button type="button" class="btn btn-warning-outline btn-xs" data-action="cancel-event" data-event-id="evt-001">
+                        Cancel
+                      </button>
+                      <button type="button" class="btn btn-danger-outline btn-xs" data-action="delete-event" data-event-id="evt-001">
+                        Delete
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+
+                <!-- Sample Event 2: Active / Filling Fast -->
+                <tr data-event-id="evt-002">
+                  <td>
+                    <div class="table-primary" data-field="title">UI/UX Prototyping Sprint with Figma</div>
+                    <span class="badge badge-category badge-sm" data-field="category">Workshop</span>
+                  </td>
+                  <td>
+                    <div class="table-primary" data-field="datetime">May 22, 2026 &bull; 02:00 PM</div>
+                    <div class="table-secondary" data-field="venue">Design Studio 204</div>
+                  </td>
+                  <td>
+                    <div class="table-capacity">
+                      <div class="table-capacity-top">
+                        <span class="capacity-ratio" data-field="capacity_ratio">34 / 40</span>
+                        <span class="badge badge-filling badge-sm" data-field="remaining_seats">6 seats left</span>
+                      </div>
+                      <div class="progress-track progress-track-sm">
+                        <div class="progress-fill progress-fill-filling" data-field="capacity_progress" style="width: 85%;"></div>
+                      </div>
+                    </div>
+                  </td>
+                  <td>
+                    <span class="badge badge-active" data-field="status">Active</span>
+                  </td>
+                  <td class="col-actions">
+                    <div class="table-actions">
+                      <button type="button" class="btn btn-secondary btn-xs" data-action="view-attendees" data-event-id="evt-002">
+                        View Attendees
+                      </button>
+                      <button type="button" class="btn btn-secondary btn-xs" data-action="edit-event" data-event-id="evt-002">
+                        Edit
+                      </button>
+                      <button type="button" class="btn btn-warning-outline btn-xs" data-action="cancel-event" data-event-id="evt-002">
+                        Cancel
+                      </button>
+                      <button type="button" class="btn btn-danger-outline btn-xs" data-action="delete-event" data-event-id="evt-002">
+                        Delete
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+
+                <!-- Sample Event 3: Cancelled -->
+                <tr data-event-id="evt-003">
+                  <td>
+                    <div class="table-primary" data-field="title">Annual Inter-College Cultural Fest</div>
+                    <span class="badge badge-category badge-sm" data-field="category">Cultural</span>
+                  </td>
+                  <td>
+                    <div class="table-primary" data-field="datetime">May 25, 2026 &bull; 05:00 PM</div>
+                    <div class="table-secondary" data-field="venue">Main Campus Auditorium</div>
+                  </td>
+                  <td>
+                    <div class="table-capacity">
+                      <div class="table-capacity-top">
+                        <span class="capacity-ratio" data-field="capacity_ratio">200 / 200</span>
+                        <span class="badge badge-full badge-sm" data-field="remaining_seats">0 seats left</span>
+                      </div>
+                      <div class="progress-track progress-track-sm">
+                        <div class="progress-fill progress-fill-full" data-field="capacity_progress" style="width: 100%;"></div>
+                      </div>
+                    </div>
+                  </td>
+                  <td>
+                    <span class="badge badge-cancelled" data-field="status">Cancelled</span>
+                  </td>
+                  <td class="col-actions">
+                    <div class="table-actions">
+                      <button type="button" class="btn btn-secondary btn-xs" data-action="view-attendees" data-event-id="evt-003">
+                        View Attendees
+                      </button>
+                      <button type="button" class="btn btn-secondary btn-xs" data-action="edit-event" data-event-id="evt-003">
+                        Edit
+                      </button>
+                      <button type="button" class="btn btn-warning-outline btn-xs" data-action="cancel-event" data-event-id="evt-003">
+                        Cancel
+                      </button>
+                      <button type="button" class="btn btn-danger-outline btn-xs" data-action="delete-event" data-event-id="evt-003">
+                        Delete
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Registered Attendees Section -->
+        <section id="attendees-section" class="panel-card" aria-labelledby="heading-attendees">
+          <div class="panel-header">
+            <div>
+              <h2 id="heading-attendees" class="panel-title" data-field="event_title">
+                Registered Attendees &mdash; Campus AI &amp; Cloud Hackathon
+              </h2>
+              <p class="panel-subtitle">
+                Live roster of students registered for the selected campus event.
+              </p>
+            </div>
+            <span id="attendee-summary-pill" class="badge badge-category">
+              58 Registered &bull; 42 Seats Left
+            </span>
+          </div>
+
+          <div class="table-responsive">
+            <table id="table-attendees" class="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">Student Name</th>
+                  <th scope="col">Student ID</th>
+                  <th scope="col">College Email</th>
+                  <th scope="col">Registered At</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="table-primary" data-field="student_name">Aarav Sharma</td>
+                  <td class="mono-text" data-field="student_id">STU-2026-0418</td>
+                  <td data-field="student_email">aarav.sharma@college.edu</td>
+                  <td class="table-secondary" data-field="registered_at">May 10, 2026, 10:15 AM</td>
+                </tr>
+                <tr>
+                  <td class="table-primary" data-field="student_name">Maya Lin</td>
+                  <td class="mono-text" data-field="student_id">STU-2026-0792</td>
+                  <td data-field="student_email">maya.lin@college.edu</td>
+                  <td class="table-secondary" data-field="registered_at">May 10, 2026, 11:42 AM</td>
+                </tr>
+                <tr>
+                  <td class="table-primary" data-field="student_name">Liam O&apos;Connor</td>
+                  <td class="mono-text" data-field="student_id">STU-2026-1035</td>
+                  <td data-field="student_email">liam.oconnor@college.edu</td>
+                  <td class="table-secondary" data-field="registered_at">May 11, 2026, 03:08 PM</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+    </div>
+  </main>
+
+  <!-- Template: Organizer Manage Events Table Row -->
+  <template id="tpl-organizer-row">
+    <tr data-event-id="">
+      <td>
+        <div class="table-primary" data-field="title"></div>
+        <span class="badge badge-category badge-sm" data-field="category"></span>
+      </td>
+      <td>
+        <div class="table-primary" data-field="datetime"></div>
+        <div class="table-secondary" data-field="venue"></div>
+      </td>
+      <td>
+        <div class="table-capacity">
+          <div class="table-capacity-top">
+            <span class="capacity-ratio" data-field="capacity_ratio"></span>
+            <span class="badge badge-sm" data-field="remaining_seats"></span>
+          </div>
+          <div class="progress-track progress-track-sm">
+            <div class="progress-fill" data-field="capacity_progress" style="width: 0%;"></div>
+          </div>
+        </div>
+      </td>
+      <td>
+        <span class="badge" data-field="status"></span>
+      </td>
+      <td class="col-actions">
+        <div class="table-actions">
+          <button type="button" class="btn btn-secondary btn-xs" data-action="view-attendees">
+            View Attendees
+          </button>
+          <button type="button" class="btn btn-secondary btn-xs" data-action="edit-event">
+            Edit
+          </button>
+          <button type="button" class="btn btn-warning-outline btn-xs" data-action="cancel-event">
+            Cancel
+          </button>
+          <button type="button" class="btn btn-danger-outline btn-xs" data-action="delete-event">
+            Delete
+          </button>
+        </div>
+      </td>
+    </tr>
+  </template>
+
+  <!-- Template: Registered Attendee Table Row -->
+  <template id="tpl-attendee-row">
+    <tr>
+      <td class="table-primary" data-field="student_name"></td>
+      <td class="mono-text" data-field="student_id"></td>
+      <td data-field="student_email"></td>
+      <td class="table-secondary" data-field="registered_at"></td>
+    </tr>
+  </template>
+
+  <!-- Backend & App Script Hooks (Uncomment when wiring Supabase & JS layer) -->
+  <!-- <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script> -->
+  <!-- <script type="module" src="./js/supabaseClient.js"></script> -->
+  <!-- <script type="module" src="./js/dataLayer.js"></script> -->
+  <!-- <script type="module" src="./js/app.js"></script> -->
+</body>
+</html>
