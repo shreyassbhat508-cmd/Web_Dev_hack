@@ -101,27 +101,27 @@
         </div>
       </section>
 
-      <!-- Section B: Organizer Dashboard (Visible for UI preview; JS can toggle .hidden for auth gating) -->
-      <section id="organizer-dashboard-section" class="dashboard-section" aria-labelledby="heading-organizer-dashboard">
+      <!-- Section B: Organizer Dashboard -->
+      <section id="organizer-dashboard-section" class="dashboard-section hidden" aria-labelledby="heading-organizer-dashboard">
         <h2 id="heading-organizer-dashboard" class="sr-only">Organizer Dashboard</h2>
 
         <!-- 3 Summary Metric Cards -->
         <div class="metrics-grid">
           <div class="card metric-card">
             <span class="metric-label">Total Events</span>
-            <strong id="stat-total-events" class="metric-value">3</strong>
+            <strong id="stat-total-events" class="metric-value">0</strong>
             <span class="metric-hint">Published &amp; managed events</span>
           </div>
 
           <div class="card metric-card">
             <span class="metric-label">Total Registrations</span>
-            <strong id="stat-total-registrations" class="metric-value">292</strong>
+            <strong id="stat-total-registrations" class="metric-value">0</strong>
             <span class="metric-hint">Confirmed student bookings</span>
           </div>
 
           <div class="card metric-card">
             <span class="metric-label">Remaining Seats</span>
-            <strong id="stat-remaining-capacity" class="metric-value">48</strong>
+            <strong id="stat-remaining-capacity" class="metric-value">0</strong>
             <span class="metric-hint">Open seats across active events</span>
           </div>
         </div>
@@ -259,133 +259,7 @@
                   <th scope="col" class="col-actions">Actions</th>
                 </tr>
               </thead>
-              <tbody>
-                <!-- Sample Event 1: Active -->
-                <tr data-event-id="evt-001">
-                  <td>
-                    <div class="table-primary" data-field="title">Campus AI &amp; Cloud Hackathon</div>
-                    <span class="badge badge-category badge-sm" data-field="category">Tech</span>
-                  </td>
-                  <td>
-                    <div class="table-primary" data-field="datetime">May 18, 2026 &bull; 09:30 AM</div>
-                    <div class="table-secondary" data-field="venue">Innovation Center, Hall B</div>
-                  </td>
-                  <td>
-                    <div class="table-capacity">
-                      <div class="table-capacity-top">
-                        <span class="capacity-ratio" data-field="capacity_ratio">58 / 100</span>
-                        <span class="badge badge-open badge-sm" data-field="remaining_seats">42 seats left</span>
-                      </div>
-                      <div class="progress-track progress-track-sm">
-                        <div class="progress-fill progress-fill-open" data-field="capacity_progress" style="width: 58%;"></div>
-                      </div>
-                    </div>
-                  </td>
-                  <td>
-                    <span class="badge badge-active" data-field="status">Active</span>
-                  </td>
-                  <td class="col-actions">
-                    <div class="table-actions">
-                      <button type="button" class="btn btn-secondary btn-xs" data-action="view-attendees" data-event-id="evt-001">
-                        View Attendees
-                      </button>
-                      <button type="button" class="btn btn-secondary btn-xs" data-action="edit-event" data-event-id="evt-001">
-                        Edit
-                      </button>
-                      <button type="button" class="btn btn-warning-outline btn-xs" data-action="cancel-event" data-event-id="evt-001">
-                        Cancel
-                      </button>
-                      <button type="button" class="btn btn-danger-outline btn-xs" data-action="delete-event" data-event-id="evt-001">
-                        Delete
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-
-                <!-- Sample Event 2: Active / Filling Fast -->
-                <tr data-event-id="evt-002">
-                  <td>
-                    <div class="table-primary" data-field="title">UI/UX Prototyping Sprint with Figma</div>
-                    <span class="badge badge-category badge-sm" data-field="category">Workshop</span>
-                  </td>
-                  <td>
-                    <div class="table-primary" data-field="datetime">May 22, 2026 &bull; 02:00 PM</div>
-                    <div class="table-secondary" data-field="venue">Design Studio 204</div>
-                  </td>
-                  <td>
-                    <div class="table-capacity">
-                      <div class="table-capacity-top">
-                        <span class="capacity-ratio" data-field="capacity_ratio">34 / 40</span>
-                        <span class="badge badge-filling badge-sm" data-field="remaining_seats">6 seats left</span>
-                      </div>
-                      <div class="progress-track progress-track-sm">
-                        <div class="progress-fill progress-fill-filling" data-field="capacity_progress" style="width: 85%;"></div>
-                      </div>
-                    </div>
-                  </td>
-                  <td>
-                    <span class="badge badge-active" data-field="status">Active</span>
-                  </td>
-                  <td class="col-actions">
-                    <div class="table-actions">
-                      <button type="button" class="btn btn-secondary btn-xs" data-action="view-attendees" data-event-id="evt-002">
-                        View Attendees
-                      </button>
-                      <button type="button" class="btn btn-secondary btn-xs" data-action="edit-event" data-event-id="evt-002">
-                        Edit
-                      </button>
-                      <button type="button" class="btn btn-warning-outline btn-xs" data-action="cancel-event" data-event-id="evt-002">
-                        Cancel
-                      </button>
-                      <button type="button" class="btn btn-danger-outline btn-xs" data-action="delete-event" data-event-id="evt-002">
-                        Delete
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-
-                <!-- Sample Event 3: Cancelled -->
-                <tr data-event-id="evt-003">
-                  <td>
-                    <div class="table-primary" data-field="title">Annual Inter-College Cultural Fest</div>
-                    <span class="badge badge-category badge-sm" data-field="category">Cultural</span>
-                  </td>
-                  <td>
-                    <div class="table-primary" data-field="datetime">May 25, 2026 &bull; 05:00 PM</div>
-                    <div class="table-secondary" data-field="venue">Main Campus Auditorium</div>
-                  </td>
-                  <td>
-                    <div class="table-capacity">
-                      <div class="table-capacity-top">
-                        <span class="capacity-ratio" data-field="capacity_ratio">200 / 200</span>
-                        <span class="badge badge-full badge-sm" data-field="remaining_seats">0 seats left</span>
-                      </div>
-                      <div class="progress-track progress-track-sm">
-                        <div class="progress-fill progress-fill-full" data-field="capacity_progress" style="width: 100%;"></div>
-                      </div>
-                    </div>
-                  </td>
-                  <td>
-                    <span class="badge badge-cancelled" data-field="status">Cancelled</span>
-                  </td>
-                  <td class="col-actions">
-                    <div class="table-actions">
-                      <button type="button" class="btn btn-secondary btn-xs" data-action="view-attendees" data-event-id="evt-003">
-                        View Attendees
-                      </button>
-                      <button type="button" class="btn btn-secondary btn-xs" data-action="edit-event" data-event-id="evt-003">
-                        Edit
-                      </button>
-                      <button type="button" class="btn btn-warning-outline btn-xs" data-action="cancel-event" data-event-id="evt-003">
-                        Cancel
-                      </button>
-                      <button type="button" class="btn btn-danger-outline btn-xs" data-action="delete-event" data-event-id="evt-003">
-                        Delete
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              </tbody>
+              <tbody></tbody>
             </table>
           </div>
         </div>
@@ -395,14 +269,14 @@
           <div class="panel-header">
             <div>
               <h2 id="heading-attendees" class="panel-title" data-field="event_title">
-                Registered Attendees &mdash; Campus AI &amp; Cloud Hackathon
+                Registered Attendees
               </h2>
               <p class="panel-subtitle">
                 Live roster of students registered for the selected campus event.
               </p>
             </div>
             <span id="attendee-summary-pill" class="badge badge-category">
-              58 Registered &bull; 42 Seats Left
+              Select an event
             </span>
           </div>
 
@@ -416,26 +290,7 @@
                   <th scope="col">Registered At</th>
                 </tr>
               </thead>
-              <tbody>
-                <tr>
-                  <td class="table-primary" data-field="student_name">Aarav Sharma</td>
-                  <td class="mono-text" data-field="student_id">STU-2026-0418</td>
-                  <td data-field="student_email">aarav.sharma@college.edu</td>
-                  <td class="table-secondary" data-field="registered_at">May 10, 2026, 10:15 AM</td>
-                </tr>
-                <tr>
-                  <td class="table-primary" data-field="student_name">Maya Lin</td>
-                  <td class="mono-text" data-field="student_id">STU-2026-0792</td>
-                  <td data-field="student_email">maya.lin@college.edu</td>
-                  <td class="table-secondary" data-field="registered_at">May 10, 2026, 11:42 AM</td>
-                </tr>
-                <tr>
-                  <td class="table-primary" data-field="student_name">Liam O&apos;Connor</td>
-                  <td class="mono-text" data-field="student_id">STU-2026-1035</td>
-                  <td data-field="student_email">liam.oconnor@college.edu</td>
-                  <td class="table-secondary" data-field="registered_at">May 11, 2026, 03:08 PM</td>
-                </tr>
-              </tbody>
+              <tbody></tbody>
             </table>
           </div>
         </section>
@@ -497,10 +352,6 @@
     </tr>
   </template>
 
-  <!-- Backend & App Script Hooks (Uncomment when wiring Supabase & JS layer) -->
-  <!-- <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script> -->
-  <!-- <script type="module" src="./js/supabaseClient.js"></script> -->
-  <!-- <script type="module" src="./js/dataLayer.js"></script> -->
-  <!-- <script type="module" src="./js/app.js"></script> -->
+  <script type="module" src="./js/app.js"></script>
 </body>
 </html>

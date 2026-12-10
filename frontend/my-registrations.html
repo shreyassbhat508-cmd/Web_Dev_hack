@@ -38,7 +38,7 @@
         <div>
           <h1 class="page-title">My Registrations</h1>
           <p class="page-subtitle">
-            Look up your confirmed campus event passes using your Student ID or college email address.
+            Look up your confirmed campus event passes using your Student ID and college email address.
           </p>
         </div>
       </div>
@@ -47,13 +47,24 @@
       <div class="lookup-card">
         <form id="form-lookup-registrations" class="lookup-form">
           <div class="lookup-input-wrap">
-            <label for="input-lookup-query" class="sr-only">Student ID or College Email</label>
+            <label for="input-lookup-student-id" class="sr-only">Student ID</label>
             <input
               type="text"
-              id="input-lookup-query"
-              name="lookup_query"
+              id="input-lookup-student-id"
+              name="student_id"
               class="form-control"
-              placeholder="Enter Student ID or College Email"
+              placeholder="Enter Student ID (e.g. STU-2026-0418)"
+              required
+            >
+          </div>
+          <div class="lookup-input-wrap">
+            <label for="input-lookup-email" class="sr-only">College Email</label>
+            <input
+              type="email"
+              id="input-lookup-email"
+              name="email"
+              class="form-control"
+              placeholder="Enter College Email"
               required
             >
           </div>
@@ -71,60 +82,8 @@
         </p>
       </div>
 
-      <!-- Registered Events Grid (Pre-populated with 2 sample registered cards) -->
-      <section id="my-registrations-grid" class="events-grid" aria-label="Registered events list">
-        <!-- Sample Registration Card 1 -->
-        <article class="event-card registration-card" data-registration-id="reg-101">
-          <div class="event-card-top">
-            <span class="badge badge-category" data-field="category">Tech</span>
-            <span class="badge badge-confirmed" data-field="status_badge">Confirmed</span>
-          </div>
-
-          <div class="event-card-body">
-            <h2 class="event-title" data-field="title">Campus AI &amp; Cloud Hackathon</h2>
-            <ul class="event-meta">
-              <li>
-                <span class="meta-label">Date &amp; Time</span>
-                <span class="meta-value" data-field="datetime">May 18, 2026 &bull; 09:30 AM</span>
-              </li>
-              <li>
-                <span class="meta-label">Venue</span>
-                <span class="meta-value" data-field="venue">Innovation Center, Hall B</span>
-              </li>
-              <li>
-                <span class="meta-label">Student ID</span>
-                <span class="meta-value mono-text" data-field="student_id">STU-2026-0418</span>
-              </li>
-            </ul>
-          </div>
-        </article>
-
-        <!-- Sample Registration Card 2 -->
-        <article class="event-card registration-card" data-registration-id="reg-102">
-          <div class="event-card-top">
-            <span class="badge badge-category" data-field="category">Workshop</span>
-            <span class="badge badge-confirmed" data-field="status_badge">Confirmed</span>
-          </div>
-
-          <div class="event-card-body">
-            <h2 class="event-title" data-field="title">UI/UX Prototyping Sprint with Figma</h2>
-            <ul class="event-meta">
-              <li>
-                <span class="meta-label">Date &amp; Time</span>
-                <span class="meta-value" data-field="datetime">May 22, 2026 &bull; 02:00 PM</span>
-              </li>
-              <li>
-                <span class="meta-label">Venue</span>
-                <span class="meta-value" data-field="venue">Design Studio 204</span>
-              </li>
-              <li>
-                <span class="meta-label">Student ID</span>
-                <span class="meta-value mono-text" data-field="student_id">STU-2026-0418</span>
-              </li>
-            </ul>
-          </div>
-        </article>
-      </section>
+      <!-- Registered Events Grid -->
+      <section id="my-registrations-grid" class="events-grid" aria-label="Registered events list"></section>
     </div>
   </main>
 
@@ -156,10 +115,6 @@
     </article>
   </template>
 
-  <!-- Backend & App Script Hooks (Uncomment when wiring Supabase & JS layer) -->
-  <!-- <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script> -->
-  <!-- <script type="module" src="./js/supabaseClient.js"></script> -->
-  <!-- <script type="module" src="./js/dataLayer.js"></script> -->
-  <!-- <script type="module" src="./js/app.js"></script> -->
+  <script type="module" src="./js/app.js"></script>
 </body>
 </html>
