@@ -1,4 +1,4 @@
-const API_BASE_URL = "http://localhost:5001/api";
+const API_BASE_URL = "/api";
 
 const TOKEN_KEY = "campus_events_organizer_token";
 const EMAIL_KEY = "campus_events_organizer_email";

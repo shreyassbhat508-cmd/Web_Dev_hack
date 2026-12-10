@@ -22,15 +22,10 @@ An event registration web app with a plain HTML/CSS/JavaScript frontend, an Expr
 
 ## Run
 
-Start the Express API server (from the repository root):
+Start the Express service (from the repository root):
 ```bash
 cd backend && npm start
 ```
 
-In a separate terminal, start the frontend static server (from the repository root):
-```bash
-npx http-server frontend -p 5173 -c-1
-```
-
-Then open `http://localhost:5173` in your browser.
+Then open `http://localhost:5001` in your browser.
 
