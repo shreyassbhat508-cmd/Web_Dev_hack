@@ -1,8 +1,22 @@
 const express = require("express");
 const supabase = require("../config/supabase");
 const { createUserClient } = require("../config/supabase");
+const { requireOrganizer } = require("../middleware/auth");
 
 const router = express.Router();
+
+function parsePositiveInt(value) {
+    if (typeof value !== "number" && (typeof value !== "string" || !value.trim())) {
+        return null;
+    }
+
+    const parsed = Number(value);
+    if (!Number.isInteger(parsed) || parsed <= 0) {
+        return null;
+    }
+
+    return parsed;
+}
 
 // --------------------------------------------------
 // ORGANIZER LOGIN
@@ -62,6 +76,66 @@ router.post("/login", async (req, res) => {
         return res.status(500).json({
             success: false,
             message: "Unable to log in."
+        });
+    }
+});
+
+// --------------------------------------------------
+// EVENT ATTENDEES (ORGANIZER ONLY)
+// GET /api/organizer/events/:id/attendees
+// --------------------------------------------------
+
+router.get("/events/:id/attendees", requireOrganizer, async (req, res) => {
+    try {
+        const eventId = parsePositiveInt(req.params.id);
+
+        if (!eventId) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid event ID."
+            });
+        }
+
+        const { data: event, error: eventError } = await req.userClient
+            .from("events")
+            .select("id, title, capacity")
+            .eq("id", eventId)
+            .maybeSingle();
+
+        if (eventError) {
+            throw eventError;
+        }
+
+        if (!event) {
+            return res.status(404).json({
+                success: false,
+                message: "Event not found."
+            });
+        }
+
+        const { data: attendees, error } = await req.userClient
+            .from("registrations")
+            .select("student_name, student_id, email, created_at")
+            .eq("event_id", eventId)
+            .order("created_at", { ascending: true });
+
+        if (error) {
+            throw error;
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: "Attendees fetched successfully.",
+            event,
+            count: attendees.length,
+            attendees
+        });
+    } catch (error) {
+        console.error("Fetch attendees error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Unable to fetch attendees."
         });
     }
 });

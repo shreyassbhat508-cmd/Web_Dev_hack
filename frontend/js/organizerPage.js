@@ -2,6 +2,7 @@ import {
   clearOrganizerSession,
   createEvent,
   deleteEvent,
+  fetchEventAttendees,
   fetchEventById,
   fetchEvents,
   getOrganizerSession,
@@ -67,6 +68,7 @@ export function initOrganizerPage() {
   const attendeesHeading = document.getElementById("heading-attendees");
   const attendeeSummaryPill = document.getElementById("attendee-summary-pill");
   const attendeesTableBody = document.querySelector("#table-attendees tbody");
+  const attendeeRowTemplate = document.getElementById("tpl-attendee-row");
 
   if (!loginSection || !dashboardSection || !eventsTableBody || !eventRowTemplate) {
     return;
@@ -211,9 +213,21 @@ export function initOrganizerPage() {
   }
 
   async function handleViewAttendees(eventId) {
+    const session = getOrganizerSession();
+    if (!session) {
+      setAuthUI(null);
+      showToast("Please sign in as an organizer.", "error");
+      return;
+    }
+
     try {
-      const data = await fetchEventById(eventId);
-      const ev = data.event;
+      const [eventData, attendeesData] = await Promise.all([
+        fetchEventById(eventId),
+        fetchEventAttendees(eventId, session.token)
+      ]);
+
+      const ev = eventData.event;
+      const attendees = attendeesData.attendees || [];
       const metrics = getSeatMetrics(ev);
 
       if (attendeesHeading) {
@@ -224,19 +238,51 @@ export function initOrganizerPage() {
       }
       if (attendeesTableBody) {
         attendeesTableBody.replaceChildren();
-        const tr = document.createElement("tr");
-        const td = document.createElement("td");
-        td.colSpan = 4;
-        td.className = "table-secondary";
-        td.textContent =
-          metrics.registered === 0
-            ? "No students have registered for this event yet."
-            : `${metrics.registered} registered attendee(s) recorded. Individual attendee details are not exposed by the current backend API routes.`;
-        tr.appendChild(td);
-        attendeesTableBody.appendChild(tr);
+
+        if (attendees.length === 0) {
+          const tr = document.createElement("tr");
+          const td = document.createElement("td");
+          td.colSpan = 4;
+          td.className = "table-secondary";
+          td.textContent = "No students have registered for this event yet.";
+          tr.appendChild(td);
+          attendeesTableBody.appendChild(tr);
+          return;
+        }
+
+        for (const attendee of attendees) {
+          if (attendeeRowTemplate) {
+            const fragment = attendeeRowTemplate.content.cloneNode(true);
+            const nameEl = fragment.querySelector('[data-field="student_name"]');
+            const idEl = fragment.querySelector('[data-field="student_id"]');
+            const emailEl = fragment.querySelector('[data-field="student_email"]');
+            const createdEl = fragment.querySelector('[data-field="registered_at"]');
+
+            if (nameEl) nameEl.textContent = attendee.student_name || "";
+            if (idEl) idEl.textContent = attendee.student_id || "";
+            if (emailEl) emailEl.textContent = attendee.email || "";
+            if (createdEl) createdEl.textContent = formatDateTime(attendee.created_at);
+
+            attendeesTableBody.appendChild(fragment);
+          } else {
+            const tr = document.createElement("tr");
+            const values = [
+              attendee.student_name || "",
+              attendee.student_id || "",
+              attendee.email || "",
+              formatDateTime(attendee.created_at)
+            ];
+            for (const value of values) {
+              const td = document.createElement("td");
+              td.textContent = value;
+              tr.appendChild(td);
+            }
+            attendeesTableBody.appendChild(tr);
+          }
+        }
       }
     } catch (error) {
-      showToast(error.message, "error");
+      handleAuthFailure(error);
     }
   }
 

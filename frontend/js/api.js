@@ -120,3 +120,9 @@ export function deleteEvent(id, token) {
     token
   });
 }
+
+export function fetchEventAttendees(id, token) {
+  return apiRequest(`/organizer/events/${encodeURIComponent(id)}/attendees`, {
+    token
+  });
+}
