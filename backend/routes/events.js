@@ -1,104 +1,28 @@
-
 const express = require("express");
-const { createClient } = require("@supabase/supabase-js");
 const supabase = require("../config/supabase");
+const { requireOrganizer } = require("../middleware/auth");
 
 const router = express.Router();
 
-// --------------------------------------------------
-// AUTHENTICATION: Verify organizer
-// --------------------------------------------------
-
-async function requireOrganizer(req, res, next) {
-    try {
-        const authHeader = req.headers.authorization;
-
-        if (!authHeader || !authHeader.startsWith("Bearer ")) {
-            return res.status(401).json({
-                success: false,
-                message: "Authentication token is required."
-            });
-        }
-
-        const token = authHeader.split(" ")[1];
-
-        // Create a Supabase client using the logged-in user's token.
-        const userClient = createClient(
-            process.env.SUPABASE_URL,
-            process.env.SUPABASE_ANON_KEY,
-            {
-                global: {
-                    headers: {
-                        Authorization: `Bearer ${token}`
-                    }
-                },
-                auth: {
-                    persistSession: false,
-                    autoRefreshToken: false
-                }
-            }
-        );
-
-        // Verify the token with Supabase Auth.
-        const { data: userData, error: authError } =
-            await userClient.auth.getUser(token);
-
-        if (authError || !userData.user) {
-            return res.status(401).json({
-                success: false,
-                message: "Invalid or expired login session."
-            });
-        }
-
-        // Check the user's role in the profiles table.
-        const { data: profile, error: profileError } =
-            await userClient
-                .from("profiles")
-                .select("id, role")
-                .eq("id", userData.user.id)
-                .single();
-
-        if (profileError || !profile) {
-            return res.status(403).json({
-                success: false,
-                message: "User profile not found."
-            });
-        }
-
-        if (profile.role !== "organizer") {
-            return res.status(403).json({
-                success: false,
-                message: "Only organizers can manage events."
-            });
-        }
-
-        req.user = userData.user;
-        req.userClient = userClient;
-
-        next();
-
-    } catch (error) {
-        console.error("Organizer authentication error:", error);
-
-        return res.status(500).json({
-            success: false,
-            message: "Authentication failed."
-        });
+function parsePositiveInt(value) {
+    if (typeof value !== "number" && (typeof value !== "string" || !value.trim())) {
+        return null;
     }
+
+    const parsed = Number(value);
+    if (!Number.isInteger(parsed) || parsed <= 0) {
+        return null;
+    }
+
+    return parsed;
 }
-
-
-// --------------------------------------------------
-// HELPER: Validate event fields
-// --------------------------------------------------
 
 function validateEvent(data, isUpdate = false) {
     const requiredFields = [
         "title",
-        "description",
-        "event_date",
-        "venue",
         "category",
+        "venue",
+        "starts_at",
         "capacity"
     ];
 
@@ -114,55 +38,49 @@ function validateEvent(data, isUpdate = false) {
         }
     }
 
-    if (data.title !== undefined &&
-        (typeof data.title !== "string" || !data.title.trim())) {
+    if (
+        data.title !== undefined &&
+        (typeof data.title !== "string" || !data.title.trim())
+    ) {
         return "Enter a valid event title.";
     }
 
-    if (data.description !== undefined &&
-        (typeof data.description !== "string" || !data.description.trim())) {
+    if (data.description !== undefined && typeof data.description !== "string") {
         return "Enter a valid event description.";
     }
 
-    if (data.venue !== undefined &&
-        (typeof data.venue !== "string" || !data.venue.trim())) {
-        return "Enter a valid venue.";
-    }
-
-    if (data.category !== undefined &&
-        (typeof data.category !== "string" || !data.category.trim())) {
+    if (
+        data.category !== undefined &&
+        (typeof data.category !== "string" || !data.category.trim())
+    ) {
         return "Enter a valid category.";
     }
 
-    if (data.event_date !== undefined) {
-        const date = new Date(data.event_date);
+    if (
+        data.venue !== undefined &&
+        (typeof data.venue !== "string" || !data.venue.trim())
+    ) {
+        return "Enter a valid venue.";
+    }
+
+    if (data.starts_at !== undefined) {
+        const date = new Date(data.starts_at);
 
         if (Number.isNaN(date.getTime())) {
-            return "Enter a valid event date.";
+            return "Enter a valid event start date/time.";
         }
 
         if (date <= new Date()) {
-            return "Event date must be in the future.";
+            return "Event start time must be in the future.";
         }
     }
 
-    if (data.capacity !== undefined) {
-        if (
-            !Number.isInteger(data.capacity) ||
-            data.capacity <= 0
-        ) {
-            return "Capacity must be a positive whole number.";
-        }
-    }
-
-    if (data.status !== undefined &&
-        !["draft", "published", "cancelled"].includes(data.status)) {
-        return "Invalid event status.";
+    if (data.capacity !== undefined && parsePositiveInt(data.capacity) === null) {
+        return "Capacity must be a positive whole number.";
     }
 
     return null;
 }
-
 
 // --------------------------------------------------
 // 1. GET ALL UPCOMING EVENTS
@@ -197,24 +115,21 @@ router.get("/", async (req, res) => {
         }
 
         let query = supabase
-            .from("events")
-            .select("*")
-            .eq("status", "published")
-            .gte("event_date", new Date().toISOString())
-            .order("event_date", { ascending: true });
+            .rpc("get_events")
+            .gt("starts_at", new Date().toISOString())
+            .order("starts_at", { ascending: true });
 
-        // Search events by title.
-        if (search && search.trim()) {
+        if (typeof search === "string" && search.trim()) {
             const safeSearch = search.trim().replace(/[%_]/g, "");
-            query = query.ilike("title", `%${safeSearch}%`);
+            if (safeSearch) {
+                query = query.ilike("title", `%${safeSearch}%`);
+            }
         }
 
-        // Filter events by category.
-        if (category && category.trim()) {
+        if (typeof category === "string" && category.trim()) {
             query = query.ilike("category", category.trim());
         }
 
-        // Optional date filters.
         if (from) {
             const fromDate = new Date(from);
 
@@ -225,7 +140,7 @@ router.get("/", async (req, res) => {
                 });
             }
 
-            query = query.gte("event_date", fromDate.toISOString());
+            query = query.gte("starts_at", fromDate.toISOString());
         }
 
         if (to) {
@@ -238,15 +153,13 @@ router.get("/", async (req, res) => {
                 });
             }
 
-            query = query.lte("event_date", toDate.toISOString());
+            query = query.lte("starts_at", toDate.toISOString());
         }
 
         const start = (pageNumber - 1) * pageSize;
         const end = start + pageSize - 1;
 
-        query = query.range(start, end);
-
-        const { data: events, error } = await query;
+        const { data: events, error } = await query.range(start, end);
 
         if (error) {
             throw error;
@@ -259,7 +172,6 @@ router.get("/", async (req, res) => {
             page: pageNumber,
             events
         });
-
     } catch (error) {
         console.error("Fetch events error:", error);
 
@@ -270,21 +182,25 @@ router.get("/", async (req, res) => {
     }
 });
 
-
 // --------------------------------------------------
-// 2. GET EVENT DETAILS
+// 2. GET EVENT DETAILS (UPCOMING OR PAST)
 // GET /api/events/:id
 // --------------------------------------------------
 
 router.get("/:id", async (req, res) => {
     try {
-        const { id } = req.params;
+        const eventId = parsePositiveInt(req.params.id);
+
+        if (!eventId) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid event ID."
+            });
+        }
 
         const { data: event, error } = await supabase
-            .from("events")
-            .select("*")
-            .eq("id", id)
-            .eq("status", "published")
+            .rpc("get_events")
+            .eq("id", eventId)
             .maybeSingle();
 
         if (error) {
@@ -303,7 +219,6 @@ router.get("/:id", async (req, res) => {
             message: "Event details fetched successfully.",
             event
         });
-
     } catch (error) {
         console.error("Event details error:", error);
 
@@ -314,33 +229,29 @@ router.get("/:id", async (req, res) => {
     }
 });
 
-
 // --------------------------------------------------
-// 3. CREATE EVENT
+// 3. CREATE EVENT (ORGANIZER ONLY)
 // POST /api/events
-// ORGANIZER ONLY
 // --------------------------------------------------
 
 router.post("/", requireOrganizer, async (req, res) => {
     try {
         const {
             title,
-            description,
-            event_date,
-            venue,
+            description = "",
             category,
-            capacity,
-            status = "published"
+            venue,
+            starts_at,
+            capacity
         } = req.body;
 
         const validationError = validateEvent({
             title,
             description,
-            event_date,
-            venue,
             category,
-            capacity,
-            status
+            venue,
+            starts_at,
+            capacity
         });
 
         if (validationError) {
@@ -353,12 +264,10 @@ router.post("/", requireOrganizer, async (req, res) => {
         const newEvent = {
             title: title.trim(),
             description: description.trim(),
-            event_date,
-            venue: venue.trim(),
             category: category.trim(),
-            capacity,
-            status,
-            created_by: req.user.id
+            venue: venue.trim(),
+            starts_at: new Date(starts_at).toISOString(),
+            capacity: parsePositiveInt(capacity)
         };
 
         const { data: event, error } = await req.userClient
@@ -376,7 +285,6 @@ router.post("/", requireOrganizer, async (req, res) => {
             message: "Event created successfully.",
             event
         });
-
     } catch (error) {
         console.error("Create event error:", error);
 
@@ -387,43 +295,47 @@ router.post("/", requireOrganizer, async (req, res) => {
     }
 });
 
-
 // --------------------------------------------------
-// 4. UPDATE EVENT
+// 4. UPDATE EVENT (ORGANIZER ONLY)
 // PUT /api/events/:id
-// ORGANIZER ONLY
 // --------------------------------------------------
 
 router.put("/:id", requireOrganizer, async (req, res) => {
     try {
-        const { id } = req.params;
+        const eventId = parsePositiveInt(req.params.id);
+
+        if (!eventId) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid event ID."
+            });
+        }
 
         const allowedFields = [
             "title",
             "description",
-            "event_date",
-            "venue",
             "category",
-            "capacity",
-            "status"
+            "venue",
+            "starts_at",
+            "capacity"
         ];
 
-        const updates = {};
+        const rawUpdates = {};
 
         for (const field of allowedFields) {
             if (req.body[field] !== undefined) {
-                updates[field] = req.body[field];
+                rawUpdates[field] = req.body[field];
             }
         }
 
-        if (Object.keys(updates).length === 0) {
+        if (Object.keys(rawUpdates).length === 0) {
             return res.status(400).json({
                 success: false,
                 message: "Provide at least one field to update."
             });
         }
 
-        const validationError = validateEvent(updates, true);
+        const validationError = validateEvent(rawUpdates, true);
 
         if (validationError) {
             return res.status(400).json({
@@ -432,14 +344,19 @@ router.put("/:id", requireOrganizer, async (req, res) => {
             });
         }
 
-        // Check that this organizer owns the event.
-        const { data: existingEvent, error: fetchError } =
-            await req.userClient
-                .from("events")
-                .select("id, capacity")
-                .eq("id", id)
-                .eq("created_by", req.user.id)
-                .maybeSingle();
+        const updates = {};
+        if (rawUpdates.title !== undefined) updates.title = rawUpdates.title.trim();
+        if (rawUpdates.description !== undefined) updates.description = rawUpdates.description.trim();
+        if (rawUpdates.category !== undefined) updates.category = rawUpdates.category.trim();
+        if (rawUpdates.venue !== undefined) updates.venue = rawUpdates.venue.trim();
+        if (rawUpdates.starts_at !== undefined) updates.starts_at = new Date(rawUpdates.starts_at).toISOString();
+        if (rawUpdates.capacity !== undefined) updates.capacity = parsePositiveInt(rawUpdates.capacity);
+
+        const { data: existingEvent, error: fetchError } = await req.userClient
+            .from("events")
+            .select("id, capacity")
+            .eq("id", eventId)
+            .maybeSingle();
 
         if (fetchError) {
             throw fetchError;
@@ -448,24 +365,18 @@ router.put("/:id", requireOrganizer, async (req, res) => {
         if (!existingEvent) {
             return res.status(404).json({
                 success: false,
-                message: "Event not found or you do not own this event."
+                message: "Event not found."
             });
         }
 
-        // Prevent reducing capacity below confirmed registrations.
-        if (
-            updates.capacity !== undefined &&
-            updates.capacity < existingEvent.capacity
-        ) {
-            const { count, error: countError } =
-                await req.userClient
-                    .from("registrations")
-                    .select("id", {
-                        count: "exact",
-                        head: true
-                    })
-                    .eq("event_id", id)
-                    .eq("status", "confirmed");
+        if (updates.capacity !== undefined) {
+            const { count, error: countError } = await req.userClient
+                .from("registrations")
+                .select("id", {
+                    count: "exact",
+                    head: true
+                })
+                .eq("event_id", eventId);
 
             if (countError) {
                 throw countError;
@@ -474,7 +385,7 @@ router.put("/:id", requireOrganizer, async (req, res) => {
             if (updates.capacity < (count || 0)) {
                 return res.status(400).json({
                     success: false,
-                    message: "Capacity cannot be lower than confirmed registrations."
+                    message: "Capacity cannot be lower than the registered count."
                 });
             }
         }
@@ -482,8 +393,7 @@ router.put("/:id", requireOrganizer, async (req, res) => {
         const { data: updatedEvent, error } = await req.userClient
             .from("events")
             .update(updates)
-            .eq("id", id)
-            .eq("created_by", req.user.id)
+            .eq("id", eventId)
             .select()
             .single();
 
@@ -496,7 +406,6 @@ router.put("/:id", requireOrganizer, async (req, res) => {
             message: "Event updated successfully.",
             event: updatedEvent
         });
-
     } catch (error) {
         console.error("Update event error:", error);
 
@@ -507,22 +416,26 @@ router.put("/:id", requireOrganizer, async (req, res) => {
     }
 });
 
-
 // --------------------------------------------------
-// 5. DELETE EVENT
+// 5. DELETE EVENT (ORGANIZER ONLY)
 // DELETE /api/events/:id
-// ORGANIZER ONLY
 // --------------------------------------------------
 
 router.delete("/:id", requireOrganizer, async (req, res) => {
     try {
-        const { id } = req.params;
+        const eventId = parsePositiveInt(req.params.id);
+
+        if (!eventId) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid event ID."
+            });
+        }
 
         const { data: deletedEvent, error } = await req.userClient
             .from("events")
             .delete()
-            .eq("id", id)
-            .eq("created_by", req.user.id)
+            .eq("id", eventId)
             .select("id, title")
             .maybeSingle();
 
@@ -533,7 +446,7 @@ router.delete("/:id", requireOrganizer, async (req, res) => {
         if (!deletedEvent) {
             return res.status(404).json({
                 success: false,
-                message: "Event not found or you do not own this event."
+                message: "Event not found."
             });
         }
 
@@ -542,7 +455,6 @@ router.delete("/:id", requireOrganizer, async (req, res) => {
             message: "Event deleted successfully.",
             event: deletedEvent
         });
-
     } catch (error) {
         console.error("Delete event error:", error);
 
@@ -552,10 +464,5 @@ router.delete("/:id", requireOrganizer, async (req, res) => {
         });
     }
 });
-
-
-// --------------------------------------------------
-// EXPORT ROUTER
-// --------------------------------------------------
 
 module.exports = router;
